@@ -1,0 +1,349 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Food Delivery System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+
+        header {
+            background: #e85d04;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        h2 {
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        .menu {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px #ccc;
+        }
+
+        .card h3 {
+            color: #e85d04;
+        }
+
+        input {
+            width: 60px;
+            padding: 8px;
+            margin: 10px;
+        }
+
+        button {
+            background: #e85d04;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #c44b00;
+        }
+
+        .section {
+            background: white;
+            padding: 20px;
+            margin-top: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #ccc;
+        }
+
+        li {
+            margin: 12px 0;
+        }
+
+        #message {
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .bill {
+            font-size: 20px;
+            font-weight: bold;
+            color: green;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Food Delivery System</h1>
+    <p>Order your favourite Biryani!</p>
+</header>
+
+<div class="container">
+
+    <h2>Our Menu</h2>
+
+    <div class="menu" id="menu">
+        Loading menu...
+    </div>
+
+    <div class="section">
+        <h2>Your Cart</h2>
+
+        <ul id="cartList">
+            <li>Your cart is empty</li>
+        </ul>
+
+        <h3 id="cartTotal">Total: ₹0</h3>
+
+        <button onclick="placeOrder()">Place Order</button>
+
+        <p id="message"></p>
+    </div>
+
+    <div class="section">
+        <h2>Your Bill</h2>
+
+        <button onclick="getBill()">Generate Bill</button>
+
+        <div id="billDetails"></div>
+    </div>
+
+</div>
+
+<script>
+
+    const API = '';
+
+    let menuItems = [];
+    let cart = [];
+
+    // Fetch menu from backend
+    async function loadMenu() {
+
+        try {
+            const response = await fetch('/menu');
+            menuItems = await response.json();
+
+            displayMenu();
+
+        } catch (error) {
+            document.getElementById('menu').innerText =
+                'Unable to load menu. Start the server first.';
+        }
+    }
+
+    // Display menu items
+    function displayMenu() {
+
+        const menu = document.getElementById('menu');
+
+        menu.innerHTML = '';
+
+        menuItems.forEach(item => {
+
+            menu.innerHTML += `
+                <div class="card">
+                    <h3>${item.name}</h3>
+
+                    <p>Price: ₹${item.price}</p>
+
+                    <input
+                        type="number"
+                        id="qty-${item.id}"
+                        value="1"
+                        min="1"
+                    >
+
+                    <button onclick="addToCart(${item.id})">
+                        Add to Cart
+                    </button>
+                </div>
+            `;
+
+        });
+    }
+
+    // Add items to cart
+    function addToCart(id) {
+
+        const quantity = Number(
+            document.getElementById('qty-' + id).value
+        );
+
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            alert('Enter a valid quantity');
+            return;
+        }
+
+        const existing = cart.find(item => item.id === id);
+
+        if (existing) {
+            existing.quantity += quantity;
+        } else {
+            cart.push({
+                id: id,
+                quantity: quantity
+            });
+        }
+
+        displayCart();
+    }
+
+    // Display cart
+    function displayCart() {
+
+        const cartList = document.getElementById('cartList');
+
+        cartList.innerHTML = '';
+
+        let total = 0;
+
+        if (cart.length === 0) {
+            cartList.innerHTML = '<li>Your cart is empty</li>';
+        }
+
+        cart.forEach(cartItem => {
+
+            const food = menuItems.find(
+                item => item.id === cartItem.id
+            );
+
+            const price = food.price * cartItem.quantity;
+
+            total += price;
+
+            cartList.innerHTML += `
+                <li>
+                    ${food.name} -
+                    ${cartItem.quantity} x ₹${food.price}
+                    = ₹${price}
+
+                    <button onclick="removeItem(${food.id})">
+                        Remove
+                    </button>
+                </li>
+            `;
+
+        });
+
+        document.getElementById('cartTotal').innerText =
+            'Total: ₹' + total;
+    }
+
+    // Remove item from cart
+    function removeItem(id) {
+
+        cart = cart.filter(item => item.id !== id);
+
+        displayCart();
+    }
+
+    // Place order
+    async function placeOrder() {
+
+        if (cart.length === 0) {
+            alert('Please add items to your cart');
+            return;
+        }
+
+        try {
+
+            const response = await fetch('/order', {
+
+                method: 'POST',
+
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+
+                body: JSON.stringify({
+                    items: cart
+                })
+
+            });
+
+            const result = await response.json();
+
+            document.getElementById('message').innerText =
+                result.message;
+
+            if (response.ok) {
+                cart = [];
+                displayCart();
+            }
+
+        } catch (error) {
+
+            document.getElementById('message').innerText =
+                'Unable to place order';
+
+            console.error(error);
+        }
+    }
+
+    // Generate bill
+    async function getBill() {
+
+        try {
+
+            const response = await fetch('/bill');
+
+            const result = await response.json();
+
+            let html = '<h3>Order Details</h3>';
+
+            result.order.forEach(item => {
+
+                html += `
+                    <p>
+                        ${item.item.name} -
+                        Quantity: ${item.quantity}
+                        - ₹${item.item.price * item.quantity}
+                    </p>
+                `;
+
+            });
+
+            html += `
+                <p class="bill">
+                    Grand Total: ₹${result.totalPrice}
+                </p>
+            `;
+
+            document.getElementById('billDetails').innerHTML =
+                html;
+
+        } catch (error) {
+
+            document.getElementById('billDetails').innerText =
+                'Unable to generate bill';
+        }
+    }
+
+    // Load menu when page opens
+    loadMenu();
+
+</script>
+
+</body>
+</html>

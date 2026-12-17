@@ -1,6 +1,13 @@
 const express=require('express');
 const app=express();
 app.use(express.json());
+const path = require('path');
+
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'foodDelivery_frontend.html'));
+});
+
+
 const Menu=[
     { id: 1, name: "Chicken Biryani", price: 300},
     { id: 2, name: "Mutton Biryani", price: 400},
@@ -18,7 +25,7 @@ app.post('/order',(req,res)=>{
     
 
     const { items } = req.body;
-    for(item of items){
+    for(const item of items){
         const menuItem=Menu.find(menuItem=>menuItem.id===item.id);
         if(menuItem){
             order.push({item: menuItem, quantity: item.quantity});
