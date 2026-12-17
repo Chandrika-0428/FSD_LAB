@@ -1,0 +1,6 @@
+use("sample_mflix");
+
+db.runCommand({
+  count: "movies",
+  query: { year: { $gt: 2010 } }
+});
