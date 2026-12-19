@@ -4,8 +4,8 @@ app.use(express.json());
 
 
 let employee = [
-    { id: 101, name: "Mona", salary: 50000 },
-    { id: 102, name: "Chandrika", salary: 20000 }
+    { id: '0570', name: "Mona", salary: 50000 },
+    { id: '0570', name: "Chandrika", salary: 20000 }
 ];
 
 app.get('/employee', (req, res) => {
@@ -38,7 +38,7 @@ app.patch('/employee/:id', (req, res) => {
     }
 });
 app.delete('/employee/:id', (req, res) => {
-    employee = employee.filter(e=>e.id!=req.params.id);
+    employee = empl oyee.filter(e=>e.id!=req.params.id);
     res.send("Employee deleted successfully");
 });
 
